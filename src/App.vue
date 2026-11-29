@@ -21,7 +21,7 @@ const shell = useShell();
       @open-palette="shell.openPalette"
     />
 
-    <main id="main-content">
+    <main id="main-content" tabindex="-1">
       <HeroSection />
       <ProjectsSection />
       <AboutSection />

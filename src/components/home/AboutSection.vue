@@ -12,8 +12,8 @@ import { homepageCopy } from '../../data/site';
       </p>
     </div>
     <div class="link-list">
-      <a href="/about/">More about me <span class="ext">↗</span></a>
-      <a href="/privacy/">How this site handles data <span class="ext">↗</span></a>
+      <a href="/about/">More about me <span class="ext" aria-hidden="true">→</span></a>
+      <a href="/privacy/">How this site handles data <span class="ext" aria-hidden="true">→</span></a>
     </div>
   </section>
 </template>

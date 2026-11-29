@@ -7,7 +7,8 @@
    and the accent carries all the emphasis.
    ============================================================================= */
 
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap');
+/* Google Fonts (JetBrains Mono & IBM Plex Mono) are loaded via <link> in HTML
+   <head> alongside preconnect hints to avoid a chained CSS @import waterfall. */
 
 :root {
   color-scheme: dark;

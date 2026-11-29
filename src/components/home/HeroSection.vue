@@ -8,6 +8,7 @@ const markStyle = ref<Record<string, string>>({});
 function trackMark(event: PointerEvent) {
   if (event.pointerType !== 'mouse') return;
   const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  if (!bounds.width) return;
   const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
   markStyle.value = { '--mark-origin': `${Math.round(x * 100)}%` };
 }
@@ -33,7 +34,7 @@ function resetMark() {
     <ul class="tags">
       <li v-for="skill in homepageCopy.skills" :key="skill">{{ skill }}</li>
     </ul>
-    <div class="hero-actions" aria-label="Explore my work">
+    <div class="hero-actions" role="group" aria-label="Explore my work">
       <a v-for="action in heroActions" :key="action.href" :href="action.href">
         {{ action.label }} <span aria-hidden="true">{{ action.href.startsWith('#') ? '↓' : '→' }}</span>
       </a>

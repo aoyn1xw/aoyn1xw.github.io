@@ -66,7 +66,8 @@ main { width: min(100%, var(--content-width)); }
 }
 
 .commission-mark {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px;
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  min-height: 28px;
   color: var(--color-fg);
   font: 700 var(--text-base)/1 var(--font-display);
   letter-spacing: -0.02em;
@@ -77,8 +78,8 @@ main { width: min(100%, var(--content-width)); }
 }
 .commission-mark:hover { text-decoration: none; color: var(--color-accent); }
 
-.commission-header nav { display: flex; flex-wrap: wrap; gap: 18px; font-size: var(--text-sm); }
-.commission-header nav a { color: var(--color-fg); }
+.commission-header nav { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; font-size: var(--text-sm); }
+.commission-header nav a { display: inline-flex; align-items: center; min-height: 28px; color: var(--color-fg); }
 .commission-header nav a:hover { color: var(--color-accent); text-decoration: none; }
 
 /* ------------------------------------------------------------- primitives --- */
@@ -90,7 +91,7 @@ main { width: min(100%, var(--content-width)); }
 
 .scene-number { display: none; } /* theatrical scene framing, removed */
 
-.technical-link { font-size: var(--text-sm); }
+.technical-link { display: inline-flex; align-items: center; min-height: 28px; font-size: var(--text-sm); }
 
 /* ------------------------------------------------------------------ hero --- */
 
@@ -402,7 +403,7 @@ main { width: min(100%, var(--content-width)); }
 /* ---------------------------------------------------------------- footer --- */
 
 .commission-footer {
-  display: flex; flex-wrap: wrap; align-items: baseline;
+  display: flex; flex-wrap: wrap; align-items: center;
   justify-content: space-between; gap: 12px 20px;
   margin-top: 40px; padding-top: 22px;
   border-top: var(--rule) solid var(--color-border);
@@ -413,7 +414,8 @@ main { width: min(100%, var(--content-width)); }
   font: 400 var(--text-xs)/1.5 var(--font-technical);
   letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-dim);
 }
-.commission-footer nav { display: flex; flex-wrap: wrap; gap: 16px; }
+.commission-footer nav { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.commission-footer nav a { display: inline-flex; align-items: center; min-height: 28px; }
 
 /* ------------------------------------------------------------ responsive --- */
 

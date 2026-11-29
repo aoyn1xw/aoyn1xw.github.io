@@ -111,7 +111,15 @@ test('rejects non-POST methods with 405', async () => {
             makeEnv()
         );
         assert.equal(response.status, 405);
+        assert.equal(response.headers.get('Access-Control-Allow-Origin'), null);
     }
+
+    const disallowed = await worker.fetch(
+        makeRequest(validPayload(), { method: 'GET', origin: 'https://evil.example' }),
+        makeEnv()
+    );
+    assert.equal(disallowed.status, 405);
+    assert.equal(disallowed.headers.get('Access-Control-Allow-Origin'), null);
 });
 
 test('answers CORS preflight with allowed origin', async () => {

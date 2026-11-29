@@ -504,3 +504,109 @@ test('featured projects survive cached, partial live, and failed GitHub refreshe
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test('command palette honors arrow selection on Enter, handles help, traps Tab, and restores focus', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  page.setDefaultTimeout(5000);
+  await page.goto(origin + '/');
+  const trigger = page.locator('.palette-trigger');
+  await trigger.waitFor({ state: 'visible' });
+
+  // Open via trigger, navigate to "about" (index 2) with ArrowDown, and commit with Enter
+  await trigger.focus();
+  await trigger.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Command palette' });
+  const input = page.getByRole('textbox', { name: 'Search commands' });
+  await input.waitFor({ state: 'visible' });
+
+  // ARIA listbox / option / activedescendant contract
+  assert.equal(await dialog.locator('[role="listbox"]').count(), 1);
+  assert.equal(await dialog.locator('[role="option"]').count(), 11);
+  assert.equal(await input.getAttribute('aria-activedescendant'), 'palette-option-projects');
+
+  await input.press('ArrowDown');
+  await input.press('ArrowDown');
+  assert.equal(await input.getAttribute('aria-activedescendant'), 'palette-option-about');
+  await input.press('Enter');
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('#about').evaluate(el => el === document.activeElement), true);
+
+  // Help command keeps palette open and announces available commands in status region
+  await trigger.focus();
+  await trigger.press('Enter');
+  await input.waitFor({ state: 'visible' });
+  await input.fill('help');
+  await input.press('Enter');
+  await dialog.waitFor({ state: 'visible' });
+  assert.match(await dialog.locator('.palette__status').textContent(), /projects · kivo/);
+  assert.equal(await input.inputValue(), '');
+
+  // Tab stays trapped inside the modal dialog
+  for (let i = 0; i < 16; i++) await page.keyboard.press('Tab');
+  assert.equal(await dialog.evaluate(el => el.contains(document.activeElement)), true);
+
+  // Escape closes the dialog and restores focus to the trigger
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(await trigger.evaluate(el => el === document.activeElement), true);
+
+  await page.close();
+});
+
+test('all active pages satisfy responsive, ARIA, target-size, and metadata standards', async () => {
+  const routes = ['/', '/about/', '/contact/', '/privacy/', '/404.html', '/commissions.html'];
+
+  for (const route of routes) {
+    for (const width of [320, 390, 768, 1440]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      await page.goto(origin + route);
+      assert.ok(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        `${route} should not overflow horizontally at ${width}px`
+      );
+
+      if (width === 390 || width === 1440) {
+        const audit = await page.evaluate(() => {
+          const genericAria = Array.from(document.querySelectorAll('div[aria-label], span[aria-label], p[aria-label]'))
+            .filter(el => !el.getAttribute('role'))
+            .map(el => el.className);
+          const unhiddenExt = Array.from(document.querySelectorAll('span.ext'))
+            .filter(el => el.getAttribute('aria-hidden') !== 'true')
+            .map(el => el.parentElement?.textContent?.trim());
+          const smallTargets = Array.from(document.querySelectorAll('a[href], button, summary'))
+            .filter(el => {
+              const style = getComputedStyle(el);
+              if (style.display === 'none' || style.visibility === 'hidden' || el.classList.contains('skip-link')) return false;
+              const rect = el.getBoundingClientRect();
+              return rect.width > 0 && rect.height > 0 && (rect.width < 24 || rect.height < 24);
+            })
+            .map(el => ({ text: el.textContent?.trim(), h: Math.round(el.getBoundingClientRect().height) }));
+          return { genericAria, unhiddenExt, smallTargets };
+        });
+
+        assert.deepEqual(audit.genericAria, [], `${route} (${width}px) generic aria-label`);
+        assert.deepEqual(audit.unhiddenExt, [], `${route} (${width}px) unhidden .ext arrows`);
+        assert.deepEqual(audit.smallTargets, [], `${route} (${width}px) targets below 24px`);
+      }
+
+      if (width === 1440) {
+        assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'), '#000000', route);
+        assert.equal(await page.locator('link[rel="apple-touch-icon"]').count(), 1, route);
+        assert.equal(await page.locator('link[rel="preconnect"]').count(), 2, route);
+
+        if (['/about/', '/contact/', '/privacy/'].includes(route)) {
+          assert.ok(await page.locator('meta[property="og:title"]').getAttribute('content'), `${route} og:title`);
+          assert.ok(await page.locator('meta[name="twitter:card"]').getAttribute('content'), `${route} twitter:card`);
+          assert.ok(await page.locator('a[aria-current="page"]').count() >= 1, `${route} aria-current`);
+        }
+
+        if (route === '/404.html') {
+          assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, follow');
+          assert.equal(await page.locator('a[href="/index.html"]').count(), 0);
+        }
+      }
+
+      await page.close();
+    }
+  }
+});

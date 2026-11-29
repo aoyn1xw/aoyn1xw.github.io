@@ -16,6 +16,8 @@ export function useShell() {
   const paletteOpen = ref(false);
   const paletteQuery = ref('');
   const paletteIndex = ref(0);
+  const statusMessage = ref('');
+  let previousFocus: HTMLElement | null = null;
 
   const results = computed(() => filterCommands(paletteQuery.value));
 
@@ -34,10 +36,16 @@ export function useShell() {
    */
   const shellReady = ref(false);
 
-  function closePalette() {
+  function closePalette(restoreFocus = true) {
+    const target = previousFocus;
+    previousFocus = null;
     paletteOpen.value = false;
     paletteQuery.value = '';
     paletteIndex.value = 0;
+    statusMessage.value = '';
+    if (restoreFocus && target && target.isConnected) {
+      target.focus();
+    }
   }
 
   function openTarget(id: string) {
@@ -60,28 +68,37 @@ export function useShell() {
     else if (action.kind === 'external') window.open(action.href, '_blank', 'noopener,noreferrer');
   }
 
-  /** Run whatever is currently typed into the palette filter. */
+  /** Run the currently highlighted command, or fall back to an exact typed match. */
   function submit() {
-    const typed = paletteQuery.value.trim();
-    const exact = resolveCommand(typed);
-    if (exact) {
-      invoke(exact);
+    const selected = results.value[paletteIndex.value];
+    if (selected) {
+      invoke(selected);
       return;
     }
-    // No exact match: run the top-ranked suggestion instead.
-    const best = results.value[0];
-    if (best) invoke(best);
+    const exact = resolveCommand(paletteQuery.value.trim());
+    if (exact) invoke(exact);
   }
 
   function invoke(command: ShellCommand) {
-    closePalette();
+    if (command.action.kind === 'status') {
+      paletteQuery.value = '';
+      paletteIndex.value = 0;
+      statusMessage.value = command.action.message;
+      return;
+    }
+    const restoreFocus = command.action.kind !== 'scroll';
+    closePalette(restoreFocus);
     run(command);
   }
 
   function openPalette() {
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      previousFocus = document.activeElement;
+    }
     paletteOpen.value = true;
     paletteQuery.value = '';
     paletteIndex.value = 0;
+    statusMessage.value = '';
   }
 
   function moveSelection(delta: number) {
@@ -103,8 +120,9 @@ export function useShell() {
   }
 
   /** Keep the highlighted row valid whenever the filter narrows the list. */
-  watch(paletteQuery, () => {
+  watch(paletteQuery, query => {
     paletteIndex.value = 0;
+    if (query.trim()) statusMessage.value = '';
   });
 
   onMounted(() => {
@@ -124,6 +142,7 @@ export function useShell() {
     paletteOpen,
     paletteQuery,
     paletteIndex,
+    statusMessage,
     results,
     shellReady,
     isApple,

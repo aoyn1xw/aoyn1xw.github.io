@@ -24,7 +24,7 @@ const { flagshipRepo, featuredSecondaryRepos, config } = useGitHubRepos();
           target="_blank"
           rel="noopener noreferrer"
         >
-          Source <span aria-hidden="true">↗</span>
+          Source<span class="sr-only"> for {{ flagshipRepo.title }}</span> <span aria-hidden="true">↗</span>
         </a>
       </div>
       <ProjectGallery />
@@ -44,7 +44,7 @@ const { flagshipRepo, featuredSecondaryRepos, config } = useGitHubRepos();
         :aria-labelledby="`project-${i}`"
       >
         <div class="project-row-head">
-          <span class="project-number" aria-hidden="true">0{{ i + 2 }}</span>
+          <span class="project-number" aria-hidden="true">{{ String(i + 2).padStart(2, '0') }}</span>
           <h4 :id="`project-${i}`" class="project-title">
             <a :href="project.repositoryUrl" target="_blank" rel="noopener noreferrer">
               {{ project.title }}<span class="ext" aria-hidden="true">↗</span>

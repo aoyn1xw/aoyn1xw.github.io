@@ -45,6 +45,7 @@ function trackShot() {
   <div
     ref="shots"
     class="shots"
+    role="region"
     tabindex="0"
     aria-label="Kivo app screenshots; scroll to see both screens"
     @scroll="trackShot"
@@ -53,19 +54,19 @@ function trackShot() {
   >
     <figure>
       <a :href="homeScreenshot" target="_blank" rel="noopener noreferrer" aria-label="Open Kivo home screenshot at full size (new tab)">
-        <img :src="homeScreenshot" alt="Kivo mobile home screen connected to a gaming PC" width="912" height="2048" loading="lazy" />
+        <img :src="homeScreenshot" alt="Kivo mobile home screen connected to a gaming PC" width="1080" height="2424" loading="lazy" decoding="async" />
       </a>
       <figcaption><span>01</span> Home, online</figcaption>
     </figure>
     <figure>
       <a :href="clipsScreenshot" target="_blank" rel="noopener noreferrer" aria-label="Open Kivo clips screenshot at full size (new tab)">
-        <img :src="clipsScreenshot" alt="Kivo mobile clips browser" width="912" height="2048" loading="lazy" />
+        <img :src="clipsScreenshot" alt="Kivo mobile clips browser" width="1080" height="2424" loading="lazy" decoding="async" />
       </a>
       <figcaption><span>02</span> Clip index</figcaption>
     </figure>
   </div>
-  <div class="shot-toggle" aria-label="Select app screenshot">
-    <button :aria-pressed="shotIndex === 0" aria-label="Show home screen" @click="showShot(0)">01</button>
-    <button :aria-pressed="shotIndex === 1" aria-label="Show clips screen" @click="showShot(1)">02</button>
+  <div class="shot-toggle" role="group" aria-label="Select app screenshot">
+    <button type="button" :aria-pressed="shotIndex === 0" aria-label="Show home screen" @click="showShot(0)">01</button>
+    <button type="button" :aria-pressed="shotIndex === 1" aria-label="Show clips screen" @click="showShot(1)">02</button>
   </div>
 </template>

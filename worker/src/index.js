@@ -274,7 +274,7 @@ export default {
         }
 
         if (request.method !== 'POST') {
-            return errorResponse('method_not_allowed', 405, origin);
+            return errorResponse('method_not_allowed', 405, allowed ? origin : null);
         }
 
         if (!allowed) {
