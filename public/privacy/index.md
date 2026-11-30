@@ -14,6 +14,10 @@ The pages request fonts from Google Fonts and Google’s font delivery servers. 
 
 The public site no longer includes a commission request form. If you previously used it, your Telegram username, project description, optional deadline and reference links, and acknowledgements were sent to a Cloudflare Worker. The Worker validated the request, checked a rate limit using the source IP address, and forwarded the submitted details to my private Telegram chat. The Worker code does not create a submission database or intentionally log submitted content. Cloudflare processed the network request, and delivered messages remain subject to Telegram’s storage and privacy practices.
 
+## CS50x reminders
+
+Clicking the CS50x reminder sends a fixed message to my private Telegram chat without your name or message text. A separate Cloudflare Worker briefly processes your IP address to create a keyed hash for abuse prevention. It stores only that hash and an expiry time until expiry after 24 hours, with expired records removed by an alarm when it runs. Raw IP addresses are not stored by the reminder code. There are no reminder cookies or browser storage identifiers. Cloudflare still processes network metadata, and Telegram stores the delivered reminder under its own privacy practices.
+
 ## Questions about submitted information
 
 Do not send credentials, private keys, or unnecessary sensitive information in a message. To ask about information you have submitted, or request its deletion from the messages I can access, contact @ayon1xw on Telegram and identify the request. There is no automatic deletion schedule in the form or Worker code. Requests about data held by GitHub, Cloudflare, Google, or Telegram may also need to be directed to that provider.

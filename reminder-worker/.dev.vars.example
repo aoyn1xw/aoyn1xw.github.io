@@ -1,0 +1,4 @@
+# Use dummy values with the mock server below; never commit real secrets.
+TELEGRAM_BOT_TOKEN=local-dummy-token
+TELEGRAM_CHAT_ID=local-dummy-chat
+VISITOR_HASH_SECRET=replace-with-a-random-secret-at-least-32-bytes
