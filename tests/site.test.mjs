@@ -257,9 +257,25 @@ test('header and keyboard shortcuts open the same palette and navigate to homepa
     await input.fill('');
     await input.press('ArrowDown');
     assert.equal(await dialog.locator('.palette__row').nth(1).getAttribute('aria-selected'), 'true');
+    assert.equal(await input.getAttribute('aria-activedescendant'), 'palette-option-kivo');
+    await input.press('Enter');
+    await dialog.waitFor({ state: 'hidden' });
+    assert.equal(await page.locator('#projects').evaluate(element => element === document.activeElement), true);
+
+    // Help status keeps the palette open and shows available commands.
+    await page.keyboard.press('Control+k');
+    await dialog.waitFor({ state: 'visible' });
+    await input.fill('help');
+    await input.press('Enter');
+    assert.equal(await dialog.isVisible(), true);
+    assert.match(await dialog.getByRole('status').textContent(), /playstation/);
+    await input.press('ArrowDown');
+    assert.equal(await dialog.locator('.palette__row').nth(1).getAttribute('aria-selected'), 'true');
     await input.press('ArrowUp');
     assert.equal(await dialog.locator('.palette__row').first().getAttribute('aria-selected'), 'true');
-    await input.press('Escape');
+    await input.press('Tab');
+    assert.equal(await dialog.evaluate(el => el.contains(document.activeElement)), true);
+    await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
     await page.close();
   }
@@ -284,9 +300,11 @@ test('gallery keyboard controls select both screenshots with reduced motion', as
 
 test('CS50 reminder works without configuration and palette focuses its section', async () => {
   const page = await browser.newPage();
+  await page.route('**/cs50-reminder.json', route => route.fulfill({ json: { endpoint: '' } }));
   await page.goto(origin + '/');
-  const button = page.getByRole('button', { name: 'Remind me to finish CS50x.' });
+  const button = page.locator('.reminder-button');
   assert.equal(await button.isDisabled(), true);
+  assert.match(await button.textContent(), /Remind me to finish CS50x/);
   assert.match(await page.locator('#cs50-status').textContent(), /not configured/);
   await page.locator('.palette-trigger').waitFor({ state: 'attached' });
   await page.keyboard.press('Control+k');
@@ -297,9 +315,9 @@ test('CS50 reminder works without configuration and palette focuses its section'
   await page.close();
 });
 
-test('CS50 loading, success, cooldown, errors and recovery are accessible on desktop and mobile', async () => {
+test('CS50 loading, success, cooldown, paused, errors and recovery are accessible on desktop and mobile', async () => {
   for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
-    for (const scenario of ['success', 'visitor', 'global', 'upstream', 'network']) {
+    for (const scenario of ['success', 'visitor', 'global', 'paused', 'upstream', 'network']) {
       const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
       const endpoint = 'https://reminder.example/remind';
       await page.route('**/cs50-reminder.json', route => route.fulfill({ json: { endpoint } }));
@@ -313,22 +331,39 @@ test('CS50 loading, success, cooldown, errors and recovery are accessible on des
         assert.equal(route.request().headers()['x-cs50-reminder'], '1');
         await pending;
         if (scenario === 'network') return route.abort();
-        const code = { success: 'sent', visitor: 'visitor_cooldown', global: 'daily_limit', upstream: 'delivery_failed' }[scenario];
-        return route.fulfill({ status: scenario === 'success' ? 200 : scenario === 'upstream' ? 502 : 429,
-          headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'Retry-After', 'Retry-After': '2' }, json: { code } });
+        const code = { success: 'sent', visitor: 'visitor_cooldown', global: 'daily_limit', paused: 'paused', upstream: 'delivery_failed' }[scenario];
+        const status = { success: 200, visitor: 429, global: 429, paused: 503, upstream: 502 }[scenario];
+        const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'Retry-After' };
+        if (scenario === 'visitor') headers['Retry-After'] = '2';
+        else if (scenario === 'global') headers['Retry-After'] = '8100';
+        else if (scenario !== 'paused') headers['Retry-After'] = '2';
+        return route.fulfill({ status, headers, json: { code } });
       });
       await page.goto(origin + '/');
-      const button = page.getByRole('button', { name: 'Remind me to finish CS50x.' });
+      const button = page.locator('.reminder-button');
       await page.waitForFunction(() => !document.querySelector('.reminder-button').disabled);
       await button.focus();
       await button.press('Enter');
       assert.equal(await button.getAttribute('aria-busy'), 'true');
       assert.equal(await button.isDisabled(), true);
+      assert.match(await button.textContent(), /Sending nudge/);
       assert.match(await page.locator('#cs50-status').textContent(), /Sending/);
       release();
       await page.waitForFunction(() => document.querySelector('.reminder-button').getAttribute('aria-busy') === 'false');
       const text = await page.locator('#cs50-status').textContent();
-      assert.match(text, { success: /Nudge sent/, visitor: /already nudged/, global: /budget is used up/, upstream: /Could not confirm/, network: /Could not reach/ }[scenario]);
+      assert.match(text, {
+        success: /Nudge sent.*under a minute/,
+        visitor: /already nudged.*under a minute/,
+        global: /budget is used up.*2h 15m/,
+        paused: /paused right now/,
+        upstream: /Could not confirm/,
+        network: /Could not reach/
+      }[scenario]);
+      if (scenario === 'paused') {
+        assert.doesNotMatch(text, /\d+\s*(minute|hour|h\b|m\b)/i);
+        assert.match(await button.textContent(), /Reminders paused/);
+        assert.equal(await button.isDisabled(), true);
+      }
       assert.equal(await page.locator('#cs50-status').getAttribute('role'), 'status');
       assert.equal(calls, 1);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -563,4 +598,58 @@ test('featured projects survive cached, partial live, and failed GitHub refreshe
   assert.equal(await page.locator('.repo-card').count(), 0);
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+test('spacing, internal arrows, palette focus restoration, and mobile target sizes remain polished', async () => {
+  const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  await desktop.goto(origin + '/');
+  await desktop.locator('.palette-trigger').waitFor({ state: 'visible' });
+
+  // About heading must have clear breathing room above its paragraph.
+  const aboutGap = await desktop.evaluate(() => {
+    const title = document.querySelector('#about-title').getBoundingClientRect();
+    const prose = document.querySelector('#about .prose').getBoundingClientRect();
+    return prose.top - title.bottom;
+  });
+  assert.ok(aboutGap >= 12, `Expected About heading gap >= 12px, got ${aboutGap}`);
+
+  // Internal links in About and CS50 use → with aria-hidden="true".
+  const internalArrows = await desktop.locator('#about .link-list a .ext, #cs50 .reminder-privacy .ext').evaluateAll(
+    nodes => nodes.map(n => ({ text: n.textContent.trim(), hidden: n.getAttribute('aria-hidden') }))
+  );
+  assert.deepEqual(internalArrows, [
+    { text: '→', hidden: 'true' },
+    { text: '→', hidden: 'true' },
+    { text: '→', hidden: 'true' }
+  ]);
+
+  // Escape restores focus to the trigger that opened the palette.
+  await desktop.locator('.palette-trigger').focus();
+  await desktop.locator('.palette-trigger').click();
+  await desktop.getByRole('dialog', { name: 'Command palette' }).waitFor({ state: 'visible' });
+  await desktop.keyboard.press('Escape');
+  await desktop.getByRole('dialog', { name: 'Command palette' }).waitFor({ state: 'hidden' });
+  assert.equal(await desktop.evaluate(() => document.activeElement?.classList.contains('palette-trigger')), true);
+
+  // Document page h1 keeps clearance above the first section border.
+  await desktop.goto(origin + '/about/');
+  const docGap = await desktop.evaluate(() => {
+    const h1 = document.querySelector('main h1').getBoundingClientRect();
+    const sec = document.querySelector('main section').getBoundingClientRect();
+    return sec.top - h1.bottom;
+  });
+  assert.ok(docGap >= 20, `Expected document h1 gap >= 20px, got ${docGap}`);
+  await desktop.close();
+
+  // Mobile standalone navigation and action links meet >= 28px height without overflow.
+  const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  await mobile.goto(origin + '/');
+  const heights = await mobile.locator('.site-header a, .site-footer a, .project-link, .link-list a, .reminder-privacy').evaluateAll(
+    nodes => nodes.map(n => ({ text: n.textContent.trim(), h: n.getBoundingClientRect().height }))
+  );
+  for (const item of heights) {
+    assert.ok(item.h >= 27.5, `Expected mobile link "${item.text}" height >= 28px, got ${item.h}`);
+  }
+  assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await mobile.close();
 });

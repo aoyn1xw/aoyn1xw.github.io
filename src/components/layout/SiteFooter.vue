@@ -1,6 +1,6 @@
 <template>
   <footer class="site-footer">
-    <span class="site-mark">AYON1XW</span>
+    <a class="site-mark" href="#identity" aria-label="Back to top">AYON1XW</a>
     <nav aria-label="Additional links">
       <a href="/about/">About</a>
       <a href="/contact/">Contact</a>

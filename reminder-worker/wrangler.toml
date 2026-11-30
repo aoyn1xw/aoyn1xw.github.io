@@ -4,7 +4,7 @@ compatibility_date = "2026-11-30"
 preview_urls = false
 
 [vars]
-ALLOWED_ORIGINS = "https://aoyn1xw.github.io"
+ALLOWED_ORIGINS = "https://aoyn1xw.github.io,https://ayon1xw.tech"
 
 [[durable_objects.bindings]]
 name = "REMINDER_GATE"

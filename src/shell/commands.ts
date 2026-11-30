@@ -77,7 +77,6 @@ export const SHELL_COMMANDS: ShellCommand[] = [
   },
   {
     name: 'games',
-    aliases: ['games'],
     summary: 'Open the arcade',
     action: { kind: 'external', href: 'https://anoma.ly/arcade/', message: '→ anoma.ly/arcade/' }
   },
@@ -100,7 +99,7 @@ export const SHELL_COMMANDS: ShellCommand[] = [
     action: {
       kind: 'status',
       message:
-        'projects · kivo · about · cs50 · contact · github · telegram · socials · top'
+        'projects · kivo · about · cs50 · contact · github · telegram · socials · games · playstation · top'
     }
   }
 ];

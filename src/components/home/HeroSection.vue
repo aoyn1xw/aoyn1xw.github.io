@@ -8,6 +8,7 @@ const markStyle = ref<Record<string, string>>({});
 function trackMark(event: PointerEvent) {
   if (event.pointerType !== 'mouse') return;
   const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  if (!bounds.width) return;
   const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
   markStyle.value = { '--mark-origin': `${Math.round(x * 100)}%` };
 }
@@ -26,7 +27,7 @@ function resetMark() {
       @pointermove="trackMark"
       @pointerleave="resetMark"
       @pointercancel="resetMark"
-    ><span class="sr-only">ayon1xw developer portfolio: </span>AYON1<span class="accent">X</span>W</h1>
+    ><span class="sr-only">ayon1xw developer portfolio: </span><span aria-hidden="true">AYON1<span class="accent">X</span>W</span></h1>
     <p class="lede">{{ homepageCopy.lede }}</p>
     <p class="sublede">{{ homepageCopy.sublede }}</p>
     <p class="meta">{{ homepageCopy.meta }}</p>
