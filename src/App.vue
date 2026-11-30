@@ -4,6 +4,7 @@ import SiteFooter from './components/layout/SiteFooter.vue';
 import HeroSection from './components/home/HeroSection.vue';
 import ProjectsSection from './components/home/ProjectsSection.vue';
 import AboutSection from './components/home/AboutSection.vue';
+import Cs50Reminder from './components/home/Cs50Reminder.vue';
 import ContactSection from './components/home/ContactSection.vue';
 import CommandPalette from './shell/CommandPalette.vue';
 import { useShell } from './shell/useShell';
@@ -25,6 +26,7 @@ const shell = useShell();
       <HeroSection />
       <ProjectsSection />
       <AboutSection />
+      <Cs50Reminder />
       <ContactSection />
     </main>
 

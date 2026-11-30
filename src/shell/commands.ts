@@ -48,6 +48,12 @@ export const SHELL_COMMANDS: ShellCommand[] = [
     action: { kind: 'scroll', target: 'about', message: '→ about' }
   },
   {
+    name: 'cs50',
+    aliases: ['cs50x', 'bully', 'remind'],
+    summary: 'Bully me into finishing CS50x',
+    action: { kind: 'scroll', target: 'cs50', message: '→ CS50x reminder' }
+  },
+  {
     name: 'contact',
     summary: 'Go to contact',
     action: { kind: 'scroll', target: 'contact', message: '→ contact' }
@@ -105,7 +111,7 @@ export const SHELL_COMMANDS: ShellCommand[] = [
     action: {
       kind: 'status',
       message:
-        'projects · shadowplay · about · contact · github · telegram · socials · commissions · terms · top'
+        'projects · shadowplay · about · cs50 · contact · github · telegram · socials · commissions · terms · top'
     }
   }
 ];

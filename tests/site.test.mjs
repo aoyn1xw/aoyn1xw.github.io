@@ -230,3 +230,64 @@ test('gallery keyboard controls select both screenshots with reduced motion', as
     await page.close();
   }
 });
+
+test('CS50 reminder works without configuration and palette focuses its section', async () => {
+  const page = await browser.newPage();
+  await page.goto(origin + '/');
+  const button = page.getByRole('button', { name: 'Remind me to finish CS50x.' });
+  assert.equal(await button.isDisabled(), true);
+  assert.match(await page.locator('#cs50-status').textContent(), /not configured/);
+  await page.locator('.palette-trigger').waitFor({ state: 'attached' });
+  await page.keyboard.press('Control+k');
+  const input = page.getByRole('textbox', { name: 'Search commands' });
+  await input.fill('cs50');
+  await input.press('Enter');
+  await page.waitForFunction(() => document.activeElement?.id === 'cs50');
+  await page.close();
+});
+
+test('CS50 loading, success, cooldown, errors and recovery are accessible on desktop and mobile', async () => {
+  for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
+    for (const scenario of ['success', 'visitor', 'global', 'upstream', 'network']) {
+      const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
+      const endpoint = 'https://reminder.example/remind';
+      await page.route('**/cs50-reminder.json', route => route.fulfill({ json: { endpoint } }));
+      let release;
+      const pending = new Promise(done => { release = done; });
+      let calls = 0;
+      await page.route(endpoint, async route => {
+        calls++;
+        assert.equal(route.request().method(), 'POST');
+        assert.equal(route.request().postData(), null);
+        assert.equal(route.request().headers()['x-cs50-reminder'], '1');
+        await pending;
+        if (scenario === 'network') return route.abort();
+        const code = { success: 'sent', visitor: 'visitor_cooldown', global: 'daily_limit', upstream: 'delivery_failed' }[scenario];
+        return route.fulfill({ status: scenario === 'success' ? 200 : scenario === 'upstream' ? 502 : 429,
+          headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'Retry-After', 'Retry-After': '2' }, json: { code } });
+      });
+      await page.goto(origin + '/');
+      const button = page.getByRole('button', { name: 'Remind me to finish CS50x.' });
+      await page.waitForFunction(() => !document.querySelector('.reminder-button').disabled);
+      await button.focus();
+      await button.press('Enter');
+      assert.equal(await button.getAttribute('aria-busy'), 'true');
+      assert.equal(await button.isDisabled(), true);
+      assert.match(await page.locator('#cs50-status').textContent(), /Sending/);
+      release();
+      await page.waitForFunction(() => document.querySelector('.reminder-button').getAttribute('aria-busy') === 'false');
+      const text = await page.locator('#cs50-status').textContent();
+      assert.match(text, { success: /Nudge sent/, visitor: /already nudged/, global: /budget is used up/, upstream: /Could not confirm/, network: /Could not reach/ }[scenario]);
+      assert.equal(await page.locator('#cs50-status').getAttribute('role'), 'status');
+      assert.equal(calls, 1);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (scenario === 'visitor') await page.waitForFunction(() => !document.querySelector('.reminder-button').disabled);
+      if (scenario === 'success') {
+        const { mkdir } = await import('node:fs/promises');
+        await mkdir('/tmp/cs50-screenshots', { recursive: true });
+        await page.locator('#cs50').screenshot({ path: `/tmp/cs50-screenshots/${viewport.width}.png` });
+      }
+      await page.close();
+    }
+  }
+});

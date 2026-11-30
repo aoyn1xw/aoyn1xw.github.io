@@ -57,3 +57,9 @@ checks final response headers and bodies on the public domain.
 This site is still changing whenever I feel like improving it.
 
 Right now the goal is simple: make it look like me, show my projects, and not overcomplicate it.
+
+## CS50x reminders
+
+The optional homepage reminder is disabled until its endpoint is configured. See
+[the reminder Worker guide](reminder-worker/README.md) for safe local mocks,
+rate-limit design, required secrets and manual deployment.

@@ -1,0 +1,19 @@
+name = "portfolio-cs50-reminder"
+main = "src/index.js"
+compatibility_date = "2026-11-30"
+preview_urls = false
+
+[vars]
+ALLOWED_ORIGINS = "https://aoyn1xw.github.io"
+
+[[durable_objects.bindings]]
+name = "REMINDER_GATE"
+class_name = "ReminderGate"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ReminderGate"]
+
+# Do not capture invocation metadata (which can include visitor network data).
+[observability]
+enabled = false
