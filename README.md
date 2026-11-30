@@ -59,6 +59,6 @@ Right now the goal is simple: make it look like me, show my projects, and not ov
 
 ## CS50x reminders
 
-The optional homepage reminder is disabled until its endpoint is configured. See
+The optional homepage reminder uses a separate Cloudflare Worker. See
 [the reminder Worker guide](reminder-worker/README.md) for safe local mocks,
 rate-limit design, required secrets and manual deployment.

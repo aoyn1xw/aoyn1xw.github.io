@@ -1,4 +1,6 @@
 name = "portfolio-cs50-reminder"
+account_id = "69465dc0648c51612ecbf0e92ecb047e"
+workers_dev = true
 main = "src/index.js"
 compatibility_date = "2026-11-30"
 preview_urls = false

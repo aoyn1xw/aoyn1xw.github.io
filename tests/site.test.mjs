@@ -284,6 +284,7 @@ test('gallery keyboard controls select both screenshots with reduced motion', as
 
 test('CS50 reminder works without configuration and palette focuses its section', async () => {
   const page = await browser.newPage();
+  await page.route('**/cs50-reminder.json', route => route.fulfill({ json: { endpoint: '' } }));
   await page.goto(origin + '/');
   const button = page.getByRole('button', { name: 'Remind me to finish CS50x.' });
   assert.equal(await button.isDisabled(), true);
