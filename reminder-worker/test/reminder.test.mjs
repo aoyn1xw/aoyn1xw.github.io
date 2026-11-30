@@ -389,6 +389,12 @@ export class ClockGate extends ReminderGate {
   assert.equal(alarmRes.control.some(c => c.key === 'sleep_until'), false);
   assert.equal(alarmRes.reservations.length, 1);
   assert.equal((await reserve(afterSleep, 3)).status, 200);
+
+  // 8. Telegram random update_id reset after >7 days of inactivity still accepts newer message_id/date.
+  const weekLater = afterSleep + 8 * 86_400_000;
+  const resetUpdateId = await cmd(weekLater, { updateId: 12, messageId: 105, messageDate: Math.floor(weekLater / 1000), command: 'sleep', durationMs: 3_600_000, invalidUsage: false });
+  assert.equal((await resetUpdateId.json()).code, 'sleeping');
+  assert.equal((await reserve(weekLater, 4)).status, 503);
 });
 
 test('sleep state persists across runtime restart and concurrent /sleep + /remind burst stays atomic', async t => {

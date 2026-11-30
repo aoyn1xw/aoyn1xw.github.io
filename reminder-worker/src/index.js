@@ -263,18 +263,15 @@ export class ReminderGate {
       if (payload.invalidUsage) return { code: 'usage' };
       if (now - messageDateMs > MAX_COMMAND_AGE_MS) return { code: 'stale' };
 
-      const lastUpdateId = this.getControl(sql, 'last_mutating_update_id');
       const lastMessageId = this.getControl(sql, 'last_mutating_message_id');
       const lastDate = this.getControl(sql, 'last_mutating_date');
-      if (
-        payload.updateId <= lastUpdateId ||
-        payload.messageId <= lastMessageId ||
-        payload.messageDate < lastDate
-      ) {
+      if (payload.messageId <= lastMessageId || payload.messageDate < lastDate) {
         return { code: 'stale' };
       }
 
-      this.setControl(sql, 'last_mutating_update_id', payload.updateId);
+      // Telegram resets update_id randomly after >=7 days of inactivity, so order
+      // mutating commands by the private chat's monotonic message_id and date while
+      // keeping seen_updates for webhook delivery deduplication.
       this.setControl(sql, 'last_mutating_message_id', payload.messageId);
       this.setControl(sql, 'last_mutating_date', payload.messageDate);
 
