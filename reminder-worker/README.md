@@ -1,8 +1,9 @@
 # CS50x reminder Worker
 
-Independent of the commission Worker. No production deployment or real Telegram
-send is needed to develop or test this feature. The checked-in frontend endpoint
-is empty, so the portfolio renders normally with an explanatory disabled button.
+Independent of the commission Worker. No real Telegram send is needed to develop
+or test this feature. The configured endpoint is
+`https://portfolio-cs50-reminder.ayon1xw.workers.dev/remind`. An empty endpoint
+disables the button with an explanation; missing server secrets fail closed.
 
 ## Design and limits
 
@@ -57,8 +58,8 @@ Temporarily set `public/cs50-reminder.json` to:
 
 Reload the page. The local Miniflare service uses dummy credentials and mocks
 **all** outbound requests, so it cannot send real Telegram messages. Its SQLite
-storage is ephemeral; restart to reset local limits. Restore the empty endpoint
-before committing. No local secrets are needed. Miniflare is development-only,
+storage is ephemeral; restart to reset local limits. Restore the deployed HTTPS
+endpoint before committing. No local secrets are needed. Miniflare is development-only,
 uses the real Workers/SQLite runtime, and adds no frontend dependency. Its pinned
 runtime date is 2026-07-30; production configuration targets 2026-11-30. Review
 compatibility changes and do a dry run with current Wrangler before deployment.
@@ -66,7 +67,11 @@ compatibility changes and do a dry run with current Wrangler before deployment.
 ## Manual production setup (operator only)
 
 Do these steps only when you intend to enable the feature. This PR does not
-perform them. Use a Cloudflare account with SQLite Durable Objects available.
+perform them automatically. The Worker has now been provisioned in the `ayon1xw`
+account with SQLite Durable Objects and the private hash key. Telegram secrets
+must be set directly in Cloudflare; never paste them into chat. The steps below
+also document future deployments. Use a Cloudflare account with SQLite Durable
+Objects available.
 Create a bot with Telegram's BotFather, privately obtain its token and your chat
 ID (see the existing `../worker/README.md`), and keep them out of Git and URLs
 shared with others.
@@ -80,8 +85,10 @@ shared with others.
    npx wrangler@4 login
    npx wrangler@4 secret put TELEGRAM_BOT_TOKEN
    npx wrangler@4 secret put TELEGRAM_CHAT_ID
+   # Only on a fresh setup: VISITOR_HASH_SECRET is already provisioned here.
+   # Do not overwrite the existing hash key during routine deploys.
    npx wrangler@4 secret put VISITOR_HASH_SECRET
-   # Enter a cryptographically random value of at least 32 bytes for the hash key.
+   # For a fresh setup, enter a cryptographically random value of at least 32 bytes.
    npx wrangler@4 deploy --dry-run
    npx wrangler@4 deploy
    ```
