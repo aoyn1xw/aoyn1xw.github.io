@@ -16,6 +16,8 @@ export function useShell() {
   const paletteOpen = ref(false);
   const paletteQuery = ref('');
   const paletteIndex = ref(0);
+  const paletteStatus = ref('');
+  let previousFocus: HTMLElement | null = null;
 
   const results = computed(() => filterCommands(paletteQuery.value));
 
@@ -34,10 +36,14 @@ export function useShell() {
    */
   const shellReady = ref(false);
 
-  function closePalette() {
+  function closePalette(restoreFocus = true) {
     paletteOpen.value = false;
     paletteQuery.value = '';
     paletteIndex.value = 0;
+    paletteStatus.value = '';
+    const target = previousFocus;
+    previousFocus = null;
+    if (restoreFocus && target?.isConnected) target.focus();
   }
 
   function openTarget(id: string) {
@@ -60,28 +66,35 @@ export function useShell() {
     else if (action.kind === 'external') window.open(action.href, '_blank', 'noopener,noreferrer');
   }
 
-  /** Run whatever is currently typed into the palette filter. */
+  /** Run whatever is currently selected or typed into the palette filter. */
   function submit() {
     const typed = paletteQuery.value.trim();
-    const exact = resolveCommand(typed);
+    const exact = typed ? resolveCommand(typed) : undefined;
     if (exact) {
       invoke(exact);
       return;
     }
-    // No exact match: run the top-ranked suggestion instead.
-    const best = results.value[0];
-    if (best) invoke(best);
+    const selected = results.value[paletteIndex.value] ?? results.value[0];
+    if (selected) invoke(selected);
   }
 
   function invoke(command: ShellCommand) {
-    closePalette();
+    if (command.action.kind === 'status') {
+      paletteQuery.value = '';
+      paletteIndex.value = 0;
+      paletteStatus.value = command.action.message;
+      return;
+    }
+    closePalette(command.action.kind !== 'scroll');
     run(command);
   }
 
   function openPalette() {
+    previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     paletteOpen.value = true;
     paletteQuery.value = '';
     paletteIndex.value = 0;
+    paletteStatus.value = '';
   }
 
   function moveSelection(delta: number) {
@@ -93,18 +106,19 @@ export function useShell() {
   function onGlobalKeydown(event: KeyboardEvent) {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
-      paletteOpen.value ? closePalette() : openPalette();
+      paletteOpen.value ? closePalette(true) : openPalette();
       return;
     }
     if (event.key === 'Escape' && paletteOpen.value) {
       event.preventDefault();
-      closePalette();
+      closePalette(true);
     }
   }
 
   /** Keep the highlighted row valid whenever the filter narrows the list. */
-  watch(paletteQuery, () => {
+  watch(paletteQuery, query => {
     paletteIndex.value = 0;
+    if (query.trim() !== '') paletteStatus.value = '';
   });
 
   onMounted(() => {
@@ -124,6 +138,7 @@ export function useShell() {
     paletteOpen,
     paletteQuery,
     paletteIndex,
+    paletteStatus,
     results,
     shellReady,
     isApple,

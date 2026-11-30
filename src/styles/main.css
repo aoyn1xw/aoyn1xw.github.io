@@ -7,6 +7,7 @@ html {
   color-scheme: dark;
   scroll-behavior: smooth;
   scroll-padding-top: 32px;
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -72,14 +73,17 @@ kbd {
 
 .site-header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 24px;
-  padding: 20px 0;
+  padding: 16px 0;
   border-bottom: var(--rule) solid var(--color-border);
 }
 
 .site-mark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
   color: var(--color-fg);
   font: 700 0.9375rem/1 var(--font-display);
   letter-spacing: -0.02em;
@@ -88,10 +92,15 @@ kbd {
 
 /* Nav and the palette trigger sit together on the right; only two children
    in the header, so space-between does not strand the nav mid-page. */
-.site-header-end { display: flex; align-items: baseline; gap: 20px; }
+.site-header-end { display: flex; align-items: center; gap: 20px; }
 
-.site-header nav { display: flex; gap: 22px; font-size: var(--text-sm); }
-.site-header nav a { color: var(--color-fg); }
+.site-header nav { display: flex; align-items: center; gap: 22px; font-size: var(--text-sm); }
+.site-header nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  color: var(--color-fg);
+}
 .site-header nav a:hover { color: var(--color-accent); text-decoration: none; }
 
 /* Quiet keyboard affordance. Sits with the nav rather than shouting about it. */
@@ -99,9 +108,10 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 28px;
   color: var(--color-dim);
   font-size: var(--text-xs);
-  padding: 6px 0;
+  padding: 4px 0;
 }
 .palette-trigger:hover { color: var(--color-fg); }
 .palette-trigger kbd { line-height: 1.4; }
@@ -235,7 +245,7 @@ kbd {
 
 .project-stack { font: 400 var(--text-xs)/1.5 var(--font-technical); color: var(--color-dim); }
 
-.project-link { font-size: var(--text-sm); }
+.project-link { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; font-size: var(--text-sm); }
 
 /* Native disclosures preserve the complete descriptions in the prerendered
    page, and remain usable with a keyboard or without JavaScript. */
@@ -342,6 +352,7 @@ kbd {
 
 /* Keep the full repository index one quiet step beyond the featured work. */
 .project-repositories-link { margin-top: 24px; font-size: var(--text-sm); }
+.project-repositories-link a { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; }
 .project-context, .project-row-context, .project-stack { overflow-wrap: anywhere; }
 
 /* ---------------------------------------------------------------- contact --- */
@@ -377,12 +388,13 @@ kbd {
 
 /* ------------------------------------------------------------ prose lists --- */
 
+.section > .prose { margin-top: 14px; }
 .prose p { max-width: var(--max-line-length); color: var(--color-muted); }
 .prose p + p { margin-top: 16px; }
 .prose strong { color: var(--color-fg); font-weight: 500; }
 
-.link-list { display: grid; gap: 10px; margin-top: 20px; }
-.link-list a { font-size: var(--text-sm); }
+.link-list { display: grid; justify-items: start; gap: 6px; margin-top: 20px; }
+.link-list a { display: inline-flex; align-items: center; min-height: 28px; font-size: var(--text-sm); }
 
 /* The outward arrow that marks a link leaving the site. */
 .ext { color: var(--color-dim); margin-left: 4px; }
@@ -396,11 +408,12 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
   font-size: var(--text-sm);
 }
-.site-footer nav { display: flex; flex-wrap: wrap; gap: 16px; }
+.site-footer nav { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.site-footer nav a { display: inline-flex; align-items: center; min-height: 28px; }
 .site-footer .colophon { color: var(--color-dim); font-size: var(--text-xs); }
 .site-footer .footer-note {
   width: 100%;
@@ -448,7 +461,40 @@ kbd {
 .palette__input:focus { outline: none; }
 .palette__input::placeholder { color: var(--color-dim); }
 
+.palette__status {
+  padding: 9px 14px;
+  border-bottom: var(--rule) solid var(--color-border-subtle);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+
 .palette__list { overflow-y: auto; padding: 4px; }
+.palette__list,
+.shots {
+  --scrollbar-thumb: #6b6b6b;
+  --scrollbar-track: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+@supports not (scrollbar-color: auto) {
+  .palette__list,
+  .shots {
+    scrollbar-width: auto;
+  }
+  .palette__list::-webkit-scrollbar,
+  .shots::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .palette__list::-webkit-scrollbar-thumb,
+  .shots::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+  }
+  .palette__list::-webkit-scrollbar-track,
+  .shots::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
 .palette__row {
   display: flex;
   align-items: baseline;
@@ -461,7 +507,7 @@ kbd {
 .palette__row.is-active .palette__name { color: var(--color-accent); }
 .palette__name { flex: 0 0 auto; color: var(--color-fg); }
 .palette__summary { color: var(--color-dim); font-size: var(--text-xs); }
-.palette__empty { padding: 12px 10px; color: var(--color-dim); font-size: var(--text-sm); }
+.palette__empty { padding: 12px 14px; color: var(--color-dim); font-size: var(--text-sm); }
 
 .palette__footer {
   padding: 9px 14px;

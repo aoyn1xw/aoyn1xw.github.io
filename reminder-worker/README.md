@@ -101,6 +101,30 @@ To disable the UI, restore `{ "endpoint": "" }` and release the site. To stop
 all direct API sends, disable the Worker route/service as well. Do not delete
 stored reservations to reset a live budget.
 
+## Telegram sleep commands (optional, operator only)
+
+`POST /telegram-webhook` accepts authenticated Telegram Bot API updates from the
+owner's private chat (`TELEGRAM_CHAT_ID`) when `TELEGRAM_WEBHOOK_SECRET` is
+configured. Missing secrets fail closed (`503`), header tokens are verified in
+constant time via `X-Telegram-Bot-Api-Secret-Token`, and updates from any other
+chat or user are ignored without mutating state or sending replies.
+
+Supported commands:
+- `/sleep` — pause reminders for 8 hours
+- `/sleep <duration>` — pause for `5m` to `7d` (e.g. `30m`, `2h`, `1d`)
+- `/wake` (or `/sleep off`) — resume reminders immediately
+- `/status` — reply privately with current active/paused state and rolling 24h usage (`X/5`)
+
+While paused, `/remind` returns `503 { "code": "paused" }` without sending a
+Telegram notification, exposing the wake timestamp, or consuming visitor or global
+rate-limit slots. Duplicate `update_id` deliveries and delayed/out-of-order
+mutating updates are ignored safely inside the `ReminderGate` SQLite transaction.
+
+To enable commands later, provision `TELEGRAM_WEBHOOK_SECRET` (`>= 32` random
+bytes) via `wrangler secret put` and register the webhook with Telegram's
+`setWebhook` API (`secret_token` set to that secret; Telegram allows one active
+webhook per bot token).
+
 ## Verification
 
 ```sh

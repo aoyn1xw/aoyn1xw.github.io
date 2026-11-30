@@ -17,7 +17,7 @@ export default defineConfig({
         handler(html, context) {
           const retiredPages = ['commissions.html', 'commission-terms.html']
             .map(page => resolve(import.meta.dirname, page));
-          if (!retiredPages.includes(context.filename)) return html;
+          if (!retiredPages.includes(resolve(context.filename))) return html;
           return readFileSync(resolve(import.meta.dirname, 'src/retired-page.html'), 'utf8');
         }
       }
