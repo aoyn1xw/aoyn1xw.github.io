@@ -36,10 +36,10 @@ export const SHELL_COMMANDS: ShellCommand[] = [
     action: { kind: 'scroll', target: 'projects', message: '→ projects' }
   },
   {
-    name: 'shadowplay',
-    aliases: ['featured'],
-    summary: 'Go to ShadowPlay',
-    action: { kind: 'scroll', target: 'projects', message: '→ ShadowPlay' }
+    name: 'kivo',
+    aliases: ['featured', 'shadowplay'],
+    summary: 'Go to Kivo',
+    action: { kind: 'scroll', target: 'projects', message: '→ Kivo' }
   },
   {
     name: 'about',
@@ -84,19 +84,8 @@ export const SHELL_COMMANDS: ShellCommand[] = [
   {
     name: 'playstation',
     aliases: ['psn', 'trophies'],
-    summary: 'see my playstation trophies lol',
+    summary: 'See my PlayStation trophies',
     action: { kind: 'external', href: 'https://psnprofiles.com/ayon1xw', message: '→ psnprofiles.com/ayon1xw' }
-  },
-  {
-    name: 'commissions',
-    aliases: ['hire'],
-    summary: 'Open the commissions page',
-    action: { kind: 'navigate', href: '/commissions.html', message: '→ /commissions.html' }
-  },
-  {
-    name: 'terms',
-    summary: 'Open the commission terms',
-    action: { kind: 'navigate', href: '/commission-terms.html', message: '→ /commission-terms.html' }
   },
   {
     name: 'top',
@@ -111,7 +100,7 @@ export const SHELL_COMMANDS: ShellCommand[] = [
     action: {
       kind: 'status',
       message:
-        'projects · shadowplay · about · cs50 · contact · github · telegram · socials · commissions · terms · top'
+        'projects · kivo · about · cs50 · contact · github · telegram · socials · top'
     }
   }
 ];
