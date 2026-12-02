@@ -66,18 +66,18 @@ export async function syncGitHubSnapshot(options = {}) {
       const url = `https://api.github.com/users/${encodeURIComponent(username)}/repos?per_page=${perPage}&sort=pushed&page=${page}`;
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 8000);
-      let response;
+      let payload;
       try {
-        response = await fetchImpl(url, { headers, signal: controller.signal });
+        const response = await fetchImpl(url, { headers, signal: controller.signal });
+        if (!response.ok) {
+          throw new Error(`GitHub API responded with HTTP ${response.status}`);
+        }
+        // fetch resolves at headers; keep the deadline until the body is read.
+        payload = await response.json();
       } finally {
         clearTimeout(timeout);
       }
 
-      if (!response.ok) {
-        throw new Error(`GitHub API responded with HTTP ${response.status}`);
-      }
-
-      const payload = await response.json();
       if (!Array.isArray(payload)) {
         throw new Error('Unexpected GitHub API response format');
       }

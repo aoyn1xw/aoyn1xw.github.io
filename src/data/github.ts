@@ -490,28 +490,28 @@ export function useGitHubRepos() {
       for (let page = 1; page <= GITHUB_CLIENT_MAX_PAGES; page++) {
         const controller = new AbortController();
         const timer = window.setTimeout(() => controller.abort(), 5000);
-        let response: Response;
+        let pageData: unknown;
         try {
-          response = await fetch(
+          const response = await fetch(
             `https://api.github.com/users/${encodeURIComponent(githubConfig.username)}/repos?per_page=${GITHUB_CLIENT_PER_PAGE}&sort=pushed&page=${page}`,
             {
               headers: { Accept: 'application/vnd.github+json' },
               signal: controller.signal
             }
           );
+          if (!response.ok) {
+            if (page === 1) {
+              syncState.value = 'fallback';
+              return;
+            }
+            break;
+          }
+          // The body can stall after headers have arrived.
+          pageData = await response.json();
         } finally {
           window.clearTimeout(timer);
         }
 
-        if (!response.ok) {
-          if (page === 1) {
-            syncState.value = 'fallback';
-            return;
-          }
-          break;
-        }
-
-        const pageData: unknown = await response.json();
         if (!isValidGitHubPayload(pageData)) {
           if (page === 1) {
             syncState.value = 'fallback';
