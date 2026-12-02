@@ -10,9 +10,9 @@
     "build": "node scripts/sync-github.mjs && vue-tsc -b && vite build && node scripts/prerender.mjs",
     "typecheck": "vue-tsc -b",
     "preview": "vite preview",
-    "test": "node --test worker/test/worker.test.mjs reminder-worker/test/*.test.mjs tests/site.test.mjs",
+    "test": "node --test worker/test/worker.test.mjs reminder-worker/test/*.test.mjs tests/*.test.mjs",
     "test:worker": "node --test worker/test/worker.test.mjs reminder-worker/test/*.test.mjs",
-    "test:site": "pnpm build && node --test tests/site.test.mjs",
+    "test:site": "pnpm build && node --test tests/*.test.mjs",
     "verify:public": "node scripts/verify-public.mjs"
   },
   "keywords": [
@@ -27,7 +27,7 @@
   "devDependencies": {
     "@types/node": "^26.3.0",
     "@vitejs/plugin-vue": "^6.0.1",
-    "miniflare": "^4.20260730.0",
+    "miniflare": "5.20261129.0-beta",
     "playwright": "^1.62.1",
     "typescript": "^5.9.2",
     "vite": "^8.2.2",
