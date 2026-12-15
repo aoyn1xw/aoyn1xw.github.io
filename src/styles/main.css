@@ -522,9 +522,9 @@ kbd {
   body { padding-bottom: 64px; }
   .site-header { flex-wrap: wrap; gap: 10px; }
   .site-header nav { gap: 14px; flex-wrap: wrap; }
-  /* Touch devices have no use for the shortcut hint; the Ctrl/⌘K shortcut
-     itself keeps working. */
-  .palette-trigger { display: none; }
+  /* Touch devices have no use for the shortcut hint, so hide only the kbd;
+     the Commands button stays as the tap entry into the palette. */
+  .palette-trigger kbd { display: none; }
   .hero { padding: 44px 0 32px; }
   .hero-actions { gap: 8px; }
   .hero-actions a { gap: 10px; padding-inline: 10px; }
