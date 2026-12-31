@@ -221,7 +221,7 @@ test('header and keyboard shortcuts open the same palette and navigate to homepa
     if (viewport.width >= 810) await page.locator('.palette-trigger').click();
     else await page.keyboard.press('Control+k');
     const dialog = page.getByRole('dialog', { name: 'Command palette' });
-    const input = page.getByRole('textbox', { name: 'Search commands' });
+    const input = page.getByRole('combobox', { name: 'Search commands' });
     await input.waitFor({ state: 'visible' });
     await page.waitForFunction(() => document.activeElement?.id === 'palette-filter');
     await input.fill('contact');
@@ -281,6 +281,108 @@ test('header and keyboard shortcuts open the same palette and navigate to homepa
   }
 });
 
+test('palette submits the highlighted result and normalizes surrounding whitespace', async () => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    window.open = url => { window.__openedCommand = String(url); return null; };
+  });
+  await page.goto(origin + '/');
+  await page.locator('.palette-trigger').waitFor({ state: 'attached' });
+  const input = page.locator('#palette-filter');
+  await page.keyboard.press('Control+k');
+  await input.fill('top');
+  await input.press('ArrowDown');
+  assert.equal(await input.getAttribute('aria-activedescendant'), 'palette-option-playstation');
+  await input.press('Enter');
+  assert.equal(await page.evaluate(() => window.__openedCommand), 'https://psnprofiles.com/ayon1xw');
+
+  await page.keyboard.press('Control+k');
+  await input.fill('  KiVo  ');
+  assert.equal(await page.getByRole('option').count(), 1);
+  await input.press('Enter');
+  assert.equal(await page.locator('#projects').evaluate(el => el === document.activeElement), true);
+  await page.close();
+});
+
+test('palette keeps keyboard focus in its combobox with valid empty-result semantics', async () => {
+  for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
+    const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
+    await page.goto(origin + '/');
+    await page.locator('.palette-trigger').waitFor({ state: 'attached' });
+    await page.keyboard.press('Control+k');
+    const input = page.getByRole('combobox', { name: 'Search commands' });
+    await input.waitFor();
+    assert.equal(await input.getAttribute('aria-autocomplete'), 'list');
+    assert.equal(await input.getAttribute('aria-expanded'), 'true');
+    for (const key of ['Tab', 'Shift+Tab', 'ArrowDown', 'ArrowUp']) {
+      await page.keyboard.press(key);
+      assert.equal(await input.evaluate(el => el === document.activeElement), true);
+      assert.equal(await input.getAttribute('aria-activedescendant'),
+        key === 'ArrowDown' ? 'palette-option-kivo' : 'palette-option-projects');
+    }
+    const focus = await input.evaluate(el => {
+      const style = getComputedStyle(el);
+      return { style: style.outlineStyle, width: parseFloat(style.outlineWidth) };
+    });
+    assert.notEqual(focus.style, 'none');
+    assert.ok(focus.width >= 2);
+    await input.fill('no-such-command-xyz');
+    assert.equal(await input.getAttribute('aria-expanded'), 'false');
+    assert.equal(await input.getAttribute('aria-controls'), null);
+    assert.equal(await input.getAttribute('aria-activedescendant'), null);
+    for (const key of ['Tab', 'Shift+Tab', 'Enter']) {
+      await page.keyboard.press(key);
+      assert.equal(await input.isVisible(), true);
+      assert.equal(await input.evaluate(el => el === document.activeElement), true);
+    }
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+k');
+    await input.fill('help');
+    await page.getByRole('option').click();
+    assert.equal(await input.evaluate(el => el === document.activeElement), true);
+    assert.match(await page.getByRole('dialog').getByRole('status').textContent(), /playstation/);
+    await input.fill('contact');
+    await page.getByRole('option').click();
+    assert.equal(await page.locator('#contact').evaluate(el => el === document.activeElement), true);
+    await page.close();
+  }
+});
+
+test('client GitHub deadline aborts a stalled JSON body and keeps the snapshot', async () => {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.clock.install();
+  await page.addInitScript(() => {
+    window.__ALLOW_GITHUB_FETCH__ = true;
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = (url, options) => {
+      if (!String(url).startsWith('https://api.github.com/')) return originalFetch(url, options);
+      return Promise.resolve({
+        ok: true,
+        json: () => new Promise((_, reject) => {
+          window.__githubBodyStarted = true;
+          options.signal.addEventListener('abort', () => {
+            window.__githubBodyAborted = true;
+            reject(options.signal.reason);
+          }, { once: true });
+        })
+      });
+    };
+  });
+  await page.goto(origin + '/');
+  await page.waitForFunction(() => window.__githubBodyStarted);
+  await page.clock.runFor(5000);
+  assert.equal(await page.evaluate(() => window.__githubBodyAborted), true);
+  assert.equal(await page.locator('#kivo-title').textContent(), 'Kivo');
+  assert.equal(await page.locator('.project-row').count(), 3);
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('ayon1xw:github-repos:v1')), null);
+  // Allow rejection handlers and unhandled-rejection reporting to settle.
+  await page.clock.runFor(1);
+  assert.deepEqual(errors, [], 'a timed-out refresh must handle its rejection');
+  await page.close();
+});
+
 test('gallery keyboard controls select both screenshots with reduced motion', async () => {
   for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
     const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
@@ -308,7 +410,7 @@ test('CS50 reminder works without configuration and palette focuses its section'
   assert.match(await page.locator('#cs50-status').textContent(), /not configured/);
   await page.locator('.palette-trigger').waitFor({ state: 'attached' });
   await page.keyboard.press('Control+k');
-  const input = page.getByRole('textbox', { name: 'Search commands' });
+  const input = page.getByRole('combobox', { name: 'Search commands' });
   await input.fill('cs50');
   await input.press('Enter');
   await page.waitForFunction(() => document.activeElement?.id === 'cs50');

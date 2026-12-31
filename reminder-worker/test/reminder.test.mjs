@@ -3,16 +3,17 @@ import { test } from 'node:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { Miniflare } from 'miniflare';
+import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
+import { reminderCompatibilityDate } from '../../scripts/reminder-runtime.mjs';
 
 const allowed = 'https://aoyn1xw.github.io';
 const webhookSecret = 'test-webhook-secret-at-least-32-bytes';
 
 function runtime(t, extra = {}, upstream = () => Response.json({ ok: true })) {
   const sends = [];
-  const mf = new Miniflare({
+  const mf = new Miniflare(convertV4MiniflareOptions({
     modules: true, scriptPath: resolve('reminder-worker/src/index.js'),
-    compatibilityDate: '2026-07-30',
+    compatibilityDate: reminderCompatibilityDate,
     durableObjects: { REMINDER_GATE: { className: 'ReminderGate', useSQLite: true } },
     bindings: {
       ALLOWED_ORIGINS: allowed,
@@ -27,7 +28,7 @@ function runtime(t, extra = {}, upstream = () => Response.json({ ok: true })) {
       return upstream();
     },
     ...Object.fromEntries(Object.entries(extra).filter(([key]) => key !== 'bindings'))
-  });
+  }));
   let stopped = false;
   const stop = async () => { if (!stopped) { stopped = true; await mf.dispose(); } };
   t.after(stop);
@@ -146,10 +147,10 @@ test('missing secret fails closed', async t => {
 test('reservations survive a full runtime restart', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'cs50-test-'));
 
-  const first = runtime(t, { durableObjectsPersist: directory });
+  const first = runtime(t, { resourcePersistencePath: directory });
   for (let index = 0; index < 5; index++) assert.equal((await first.send(`192.0.2.${index}`)).status, 200);
   await first.stop();
-  const second = runtime(t, { durableObjectsPersist: directory });
+  const second = runtime(t, { resourcePersistencePath: directory });
   assert.equal((await second.send('192.0.2.0')).status, 429);
   assert.equal((await second.send('198.51.100.1')).status, 429);
   assert.equal(second.sends.length, 0);
@@ -399,7 +400,7 @@ export class ClockGate extends ReminderGate {
 
 test('sleep state persists across runtime restart and concurrent /sleep + /remind burst stays atomic', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'cs50-sleep-test-'));
-  const first = runtime(t, { durableObjectsPersist: directory });
+  const first = runtime(t, { resourcePersistencePath: directory });
   const results = await Promise.all([
     first.webhook(ownerUpdate(200, '/sleep 2h')),
     ...Array.from({ length: 10 }, (_, idx) => first.send(`198.51.100.${idx}`))
@@ -412,7 +413,7 @@ test('sleep state persists across runtime restart and concurrent /sleep + /remin
   assert.equal((await first.send('203.0.113.10')).status, 503);
   await first.stop();
 
-  const second = runtime(t, { durableObjectsPersist: directory });
+  const second = runtime(t, { resourcePersistencePath: directory });
   assert.equal((await second.send('203.0.113.11')).status, 503);
   await second.webhook(ownerUpdate(201, '/wake'));
   const afterWake = await second.send('203.0.113.11');

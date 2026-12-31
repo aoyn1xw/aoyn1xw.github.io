@@ -137,12 +137,13 @@ export function fuzzyScore(candidate: string, query: string): number | null {
 
 /** Rank commands for the palette against a free-text query. */
 export function filterCommands(query: string): ShellCommand[] {
-  if (!query.trim()) return SHELL_COMMANDS;
+  const normalized = query.trim();
+  if (!normalized) return SHELL_COMMANDS;
   return SHELL_COMMANDS
     .map(command => {
       const score = Math.max(
-        fuzzyScore(command.name, query) ?? -Infinity,
-        ...(command.aliases ?? []).map(alias => fuzzyScore(alias, query) ?? -Infinity)
+        fuzzyScore(command.name, normalized) ?? -Infinity,
+        ...(command.aliases ?? []).map(alias => fuzzyScore(alias, normalized) ?? -Infinity)
       );
       return { command, score };
     })

@@ -10,7 +10,7 @@
 // =============================================================================
 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { SHELL_COMMANDS, filterCommands, resolveCommand, type ShellCommand } from './commands';
+import { SHELL_COMMANDS, filterCommands, type ShellCommand } from './commands';
 
 export function useShell() {
   const paletteOpen = ref(false);
@@ -68,12 +68,6 @@ export function useShell() {
 
   /** Run whatever is currently selected or typed into the palette filter. */
   function submit() {
-    const typed = paletteQuery.value.trim();
-    const exact = typed ? resolveCommand(typed) : undefined;
-    if (exact) {
-      invoke(exact);
-      return;
-    }
     const selected = results.value[paletteIndex.value] ?? results.value[0];
     if (selected) invoke(selected);
   }

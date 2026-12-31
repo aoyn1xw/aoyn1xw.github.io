@@ -446,7 +446,6 @@ kbd {
 .palette__search {
   display: flex;
   align-items: center;
-  padding: 0 14px;
   border-bottom: var(--rule) solid var(--color-border);
 }
 .palette__input {
@@ -456,9 +455,9 @@ kbd {
   color: var(--color-fg);
   font: inherit;
   caret-color: var(--color-accent);
-  padding: 13px 0;
+  padding: 13px 14px;
 }
-.palette__input:focus { outline: none; }
+.palette__input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
 .palette__input::placeholder { color: var(--color-dim); }
 
 .palette__status {

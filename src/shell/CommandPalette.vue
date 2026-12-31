@@ -7,7 +7,6 @@ import type { useShell } from './useShell';
 
 const props = defineProps<{ shell: ReturnType<typeof useShell> }>();
 
-const panel = ref<HTMLElement>();
 const input = ref<HTMLInputElement>();
 const list = ref<HTMLElement>();
 
@@ -55,19 +54,9 @@ function onKeydown(event: KeyboardEvent) {
 
 function onPanelKeydown(event: KeyboardEvent) {
   if (event.key !== 'Tab') return;
-  const focusables = panel.value?.querySelectorAll<HTMLElement>(
-    'input:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])'
-  );
-  if (!focusables || focusables.length === 0) return;
-  const first = focusables[0];
-  const last = focusables[focusables.length - 1];
-  if (event.shiftKey && document.activeElement === first) {
-    event.preventDefault();
-    last.focus();
-  } else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault();
-    first.focus();
-  }
+  // The combobox owns DOM focus; arrow keys move its active descendant.
+  event.preventDefault();
+  input.value?.focus();
 }
 
 function onInvoke(command: ShellCommand) {
@@ -81,7 +70,6 @@ function onInvoke(command: ShellCommand) {
 <template>
   <div v-if="shell.paletteOpen.value" class="palette" @click.self="shell.closePalette()">
     <div
-      ref="panel"
       class="palette__panel"
       role="dialog"
       aria-modal="true"
@@ -96,10 +84,13 @@ function onInvoke(command: ShellCommand) {
           v-model="shell.paletteQuery.value"
           class="palette__input"
           type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          :aria-expanded="shell.results.value.length > 0"
           autocomplete="off"
           spellcheck="false"
           placeholder="Find a command…"
-          aria-controls="palette-listbox"
+          :aria-controls="shell.results.value.length ? 'palette-listbox' : undefined"
           :aria-activedescendant="activeOptionId"
           @keydown="onKeydown"
         />
@@ -120,10 +111,12 @@ function onInvoke(command: ShellCommand) {
             :id="`palette-option-${command.name}`"
             type="button"
             role="option"
+            tabindex="-1"
             class="palette__row"
             :class="{ 'is-active': index === shell.paletteIndex.value }"
             :aria-selected="index === shell.paletteIndex.value"
             @mouseenter="shell.paletteIndex.value = index"
+            @mousedown.prevent
             @click="onInvoke(command)"
           >
             <span class="palette__name">{{ command.name }}</span>
